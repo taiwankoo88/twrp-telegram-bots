@@ -31,3 +31,8 @@ __pycache__/
 !/telegram-fastener-bot/wn/outputs/
 /telegram-fastener-bot/wn/outputs/*
 !/telegram-fastener-bot/wn/outputs/update_steel_forms.py
+
+# Web-order forwarding to procurement (recipients and state are private)
+forward.json
+forward-state.json
+forward-tmp/

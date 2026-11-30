@@ -7,6 +7,7 @@ import {generate} from './excel.mjs';
 import {connect} from './startup.mjs';
 import {latestDueWeek, loadOrders, nextWeek, orderNotice, summaryText, summaryWorkbook, weekOf} from './summary.mjs';
 import {archiveDeleted, deleteBody, deleteSubject, findOrder, mailBody, mailSubject, sendMail} from './mail.mjs';
+import {startForwarding} from './forward.mjs';
 import {generateSteelForms, isSteelForm, parseSteelForm, steelExample, steelNotice} from './steel.mjs';
 import {gasketOrderText, gasketRowsIn, gridToOrderLines, imageToLines, imageToXlsx, linesToGrid, isGasketHeader, isGasketTable, orderTextFromTable, readGrid} from './table.mjs';
 const root=path.dirname(fileURLToPath(import.meta.url));
@@ -51,6 +52,7 @@ const {me,webhook}=await connect(api);
 if (webhook.url) {console.error('This bot already has a webhook. Use a new BotFather bot or remove its existing integration intentionally.');process.exit(1);}
 console.log(`Online: @${me.username}. Private chats only. ${new Date().toISOString()}`);
 await fs.writeFile(path.join(root,'status.json'),JSON.stringify({username:me.username,started:new Date().toISOString(),pid:process.pid}));
+startForwarding(root,text=>state.owner?say(state.owner,text).catch(()=>{}):undefined);
 
 // Weekly order summaries go only to the administrator: a message plus an Excel list kept in summaries/.
 async function sendSummary(chat,week,soFar=false) {

@@ -63,6 +63,7 @@
 <main id="form">
   <div class="card grid">
     <label>Requester name<input id="requester" maxlength="100" autocomplete="name"></label>
+    <label>Requester email (@uesh.sg)<input id="requesterEmail" type="email" maxlength="100" autocomplete="email" placeholder="name@uesh.sg"></label>
     <label class="check"><input type="checkbox" id="extra"> Add 5% to all quantities (optional, rounded up)</label>
     <div class="field">Project<div class="seg" id="project"></div></div>
     <div class="field">Material<div class="seg" id="material"></div></div>
@@ -200,7 +201,13 @@ function render() {
 
 function show(id) { for (const m of ['form', 'confirm', 'done']) $(m).hidden = m !== id; scrollTo(0, 0); }
 function fail(id, message) { $(id).textContent = message; $(id).hidden = !message; if (message) $(id).scrollIntoView({block: 'center'}); }
-const current = () => parseOrder(orderText({...st, requester: $('requester').value}));
+// Requester email (added 2026-11-30): copied on the forward to procurement, so it must be a company address.
+const requesterEmail = () => {
+  const v = $('requesterEmail').value.trim().toLowerCase();
+  if (!/^[a-z0-9._%+-]+@uesh\.sg$/.test(v)) throw Error('Enter your company email address (ending in @uesh.sg).');
+  return v;
+};
+const current = () => { const order = parseOrder(orderText({...st, requester: $('requester').value})); requesterEmail(); return order; };
 // Singapore time, written like the bot's emails, e.g. 15 Sep 2026 14:05.
 function stamp(when) {
   const d = new Date(when.getTime() + 8 * 3600e3), two = x => String(x).padStart(2, '0');
@@ -216,13 +223,15 @@ $('requester').value = store.get('requester') || '';
 $('extra').checked = !!st.extra;
 $('extra').onchange = e => { st.extra = e.target.checked; keep(); };
 $('requester').oninput = e => store.set('requester', e.target.value);
+$('requesterEmail').value = store.get('requesterEmail') || '';
+$('requesterEmail').oninput = e => store.set('requesterEmail', e.target.value);
 $('addSection').onclick = () => { st.sections.push(blank()); keep(); render(); };
 
 $('review').onclick = () => {
   fail('error', '');
   let r;
   try { r = current(); } catch (e) { fail('error', e.message); return; }
-  $('confirmHead').textContent = `${r.project} · ${r.material === 'EPDM' ? 'EPDM gasket' : r.material + ' fasteners'} · Requester: ${r.requester}${st.extra ? ' · quantities include +5%' : ''}`;
+  $('confirmHead').textContent = `${r.project} · ${r.material === 'EPDM' ? 'EPDM gasket' : r.material + ' fasteners'} · Requester: ${r.requester} (${requesterEmail()})${st.extra ? ' · quantities include +5%' : ''}`;
   $('confirmBody').replaceChildren(...r.sections.flatMap(sec => [
     h('h3', {textContent: sec.title}),
     h('div', {className: 'scroll'}, h('table', {},
@@ -243,7 +252,7 @@ $('send').onclick = async () => {
     if (!template.ok) throw Error('The Excel template could not be loaded. Check your connection and try again.');
     const bytes = await buildWorkbook(order, await template.arrayBuffer(), now);
     const subject = mailSubject(order);
-    const body = [...order.sections.map(sec => sectionLines(order.material, sec).join('\n')), `Requester: ${order.requester} · Sent by: ${order.requester} (web order form) · ${stamp(now)}\nAttachment: ${name}`].join('\n\n');
+    const body = [...order.sections.map(sec => sectionLines(order.material, sec).join('\n')), `Requester: ${order.requester} · Sent by: ${order.requester} (web order form) · ${stamp(now)}\nRequester email: ${requesterEmail()}\nAttachment: ${name}`].join('\n\n');
     let email = 'off';
     if (MAIL_URL) {
       email = 'failed';
