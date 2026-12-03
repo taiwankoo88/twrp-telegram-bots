@@ -348,4 +348,11 @@ if (steelCfg?.root) {
 {const {describeItem}=await import('./items.mjs');const r=parseOrder('C3D1 HDG\nTitle: WDL12\nM16x2000mm stud rod = 20','Test').sections[0].items[0];assert.equal(describeItem('HDG',r).designation,'FULL THREADED STUD ROD: M16, L=2000mm');assert.equal(describeItem('HDG',r).standard,'BS EN ISO 4190');assert.equal(describeItem('HDG',r).grade,'G 8.8');console.log('HDG stud rod checks passed');}
 // Optional +5% on the order form (2026-11-12): each entered quantity rounded up.
 {const {orderText}=await import('./items.mjs');const f=x=>({project:'C3D1',material:'SS316',requester:'T',extra:x,sections:[{title:'W',sets:'',items:[{kind:'bolt',diameter:16,length:60,qty:100},{kind:'nut',diameter:16,qty:10}]}]});assert.deepEqual(parseOrder(orderText(f(false))).sections[0].items.map(i=>i.qty),[100,10]);assert.deepEqual(parseOrder(orderText(f(true))).sections[0].items.map(i=>i.qty),[105,11]);console.log('Extra 5% checks passed');}
+// Spring washers (2026-12-03): own item type, combined by location and diameter like nuts; no length.
+{const {describeItem:d3,orderText:o3}=await import('./items.mjs');
+ const o=parseOrder('C3D2 SS316\nRequester Name: T\nTitle: W\nM12 spring washer = 100\nM12 spring washer = 20\nM12 nut = 5\nM16 Spring Washer = 7','T');
+ const it=o.sections[0].items;assert.equal(it.length,3);assert.equal(it[0].kind,'spring');assert.equal(it[0].qty,120);assert.equal(d3('SS316',it[0]).designation,'SPRING WASHER: M12');assert.equal(d3('SS316',it[0]).grade,'A4-70');
+ assert.throws(()=>parseOrder('C3D2 SS316\nTitle: W\nM12x3mm spring washer = 1','T'));
+ assert.equal(parseOrder(o3({project:'C3D1',material:'HDG',requester:'T',sections:[{title:'W',items:[{kind:'spring',diameter:16,qty:4}]}]})).sections[0].items[0].kind,'spring');
+ console.log('Spring washer checks passed');}
 process.exit(0);

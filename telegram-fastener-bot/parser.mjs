@@ -62,9 +62,9 @@ function fastenerItem(body, original, material) {
   // Wedge anchors (HDG only, EAD 330232, added 2026-11-19) come with their own nut and washer, so "wedge anchor
   // c/w nut & washer" is one item; they are checked before bolt / nut / washer.
   if (/\bwedge\s*anchor/i.test(body)) body = body.replace(/\s*(?:c\/w|with|complete\s*with)\s*(?:hex(?:agon)?\s*)?nuts?\s*(?:&|and|\+|,)\s*(?:flat\s*)?washers?\b/i, ' ').trim();
-  const kindMatch = body.match(/\b(wedge\s*anchors?(?:\s*bolts?)?|stud\s*rod|threaded\s*rod|flat\s*washer|washer|hex(?:agon)?\s*bolt|bolt|hex(?:agon)?\s*nut|nut)\b/i);
-  if (!kindMatch) throw Error(`Item type not recognized: ${original}. Specify bolt, nut, washer, stud rod or wedge anchor.`);
-  const kind = /wedge/i.test(kindMatch[0]) ? 'anchor' : /rod/i.test(kindMatch[0]) ? 'rod' : /washer/i.test(kindMatch[0]) ? 'washer' : /nut/i.test(kindMatch[0]) ? 'nut' : 'bolt';
+  const kindMatch = body.match(/\b(spring\s*washers?|wedge\s*anchors?(?:\s*bolts?)?|stud\s*rod|threaded\s*rod|flat\s*washer|washer|hex(?:agon)?\s*bolt|bolt|hex(?:agon)?\s*nut|nut)\b/i);
+  if (!kindMatch) throw Error(`Item type not recognized: ${original}. Specify bolt, nut, washer, spring washer, stud rod or wedge anchor.`);
+  const kind = /spring/i.test(kindMatch[0]) ? 'spring' : /wedge/i.test(kindMatch[0]) ? 'anchor' : /rod/i.test(kindMatch[0]) ? 'rod' : /washer/i.test(kindMatch[0]) ? 'washer' : /nut/i.test(kindMatch[0]) ? 'nut' : 'bolt';
   if (kind === 'anchor' && material !== 'HDG') throw Error(`Wedge anchors are ordered as HDG only (EAD 330232): ${original}. Send them in a C3D1 HDG or C3D2 HDG order.`);
   body = body.replace(kindMatch[0], '').trim();
   body = body.replace(/\b(?:length|L)\s*=?\s*/i, 'x');
@@ -72,7 +72,7 @@ function fastenerItem(body, original, material) {
   if (!size) throw Error(`Size format not recognized: ${original}. Example: M16x65mm bolt = 180.`);
   const diameter = positive(size[1]);
   let length = size[2] ? Number(size[2]) * (size[3]?.toLowerCase() === 'm' ? 1000 : 1) : null;
-  if (kind === 'nut' && length !== null) throw Error(`A nut does not require a length: ${original}`);
+  if ((kind === 'nut' || kind === 'spring') && length !== null) throw Error(`A ${kind === 'nut' ? 'nut' : 'spring washer'} does not require a length: ${original}`);
   if ((kind === 'bolt' || kind === 'rod' || kind === 'anchor') && (!length || !Number.isInteger(length))) throw Error(`Specify a length in whole millimetres: ${original}`);
   // Washer thickness: M20 and below 3 mm; M24 and above at least 4 mm (user rule, 2026-10-09).
   if (kind === 'washer' && length === null) length = diameter <= 20 ? 3 : 4;

@@ -24,7 +24,7 @@ export async function readGrid(xlsxPath) {
   return values.map(row => row.map(clean));
 }
 
-const KINDS = [['anchor', /wedge|anchor/i], ['rod', /stud|\brod\b/i], ['washer', /washer/i], ['nut', /\bnuts?\b/i], ['bolt', /\bbolts?\b/i]];
+const KINDS = [['anchor', /wedge|anchor/i], ['spring', /spring/i], ['rod', /stud|\brod\b/i], ['washer', /washer/i], ['nut', /\bnuts?\b/i], ['bolt', /\bbolts?\b/i]];
 // A worded item description: the item type comes before the size (HEXAGONBOLT:M10, NUT: M12, WASHER:M20X3mm).
 // The item word may come before or after the size (HEXAGON BOLT M10, M16 Nut, M16Nut).
 const DESCRIPTION = /(?:bolt|nut|washer|stud|rod|anchor)[^]*?M\s?\d{1,2}(?![\d.])|M\s?\d{1,2}(?![\d.])[^]*?(?:bolt|nut|washer|stud|rod|anchor)/i;
@@ -117,6 +117,7 @@ function fromColumns(rows, headerIndex) {
         if (!length) { problems.push(`${size}: a ${LONG[col.kind]} needs a length, for example M24x210`); continue; }
         lines.push(`M${diameter}x${length}${unit} ${LONG[col.kind]} = ${raw}`);
       } else if (col.kind === 'nut') lines.push(`M${diameter} nut = ${raw}`);
+      else if (col.kind === 'spring') lines.push(`M${diameter} spring washer = ${raw}`);
       else lines.push(`M${diameter}${col.thickness ? `x${col.thickness}mm` : ''} washer = ${raw}`);
     }
   }
@@ -156,7 +157,7 @@ function fromList(rows) {
     // OCR runs words together (BS4190NUTSA4-70), so NUT needs no word break after it.
     const found = [/stud|rod\b/i, /washer/i, /nut/i, /bolt/i].map(re => re.test(text));
     // A wedge anchor row may add "c/w nut & washer": it is still one item.
-    const kind = /wedge\s*anchor/i.test(text) ? 'anchor' : found[0] ? 'rod' : found.slice(1).filter(Boolean).length > 1 ? null : ['washer', 'nut', 'bolt'][found.slice(1).indexOf(true)];
+    const kind = /spring\s*washer/i.test(text) ? 'spring' : /wedge\s*anchor/i.test(text) ? 'anchor' : found[0] ? 'rod' : found.slice(1).filter(Boolean).length > 1 ? null : ['washer', 'nut', 'bolt'][found.slice(1).indexOf(true)];
     if (!kind) { problems.push(`One row names more than one item, please list them separately: ${shown}`); continue; }
     const diameter = text.match(/M\s?(\d{1,2})(?![\d.])/i)[1];
     const grade = text.match(/Gr(?:ade)?\.?\s*(\d+\.\d)/i)?.[1];
@@ -171,6 +172,7 @@ function fromList(rows) {
       if (!length) { problems.push(`${shown}: a ${LONG[kind]} needs a length, for example L=45mm`); continue; }
       lines.push(`M${diameter}x${length[1]}${length[2]?.toLowerCase() || 'mm'} ${LONG[kind]} = ${raw}`);
     } else if (kind === 'nut') lines.push(`M${diameter} nut = ${raw}`);
+    else if (kind === 'spring') lines.push(`M${diameter} spring washer = ${raw}`);
     else {
       const thickness = (times && /mm/i.test(times[2] || '') ? times : null) || text.match(/(\d+(?:\.\d+)?)\s*(?:mm)?\s*(?:THK|THICK|T\b)/i) || text.match(/THK\.?\s*(\d+(?:\.\d+)?)/i);
       lines.push(`M${diameter}${thickness ? `x${thickness[1]}mm` : ''} washer = ${raw}`);

@@ -18,6 +18,13 @@ const orders = [
   `C3D2 SS316\nRequester Name: =Deep\nTitle: First half\n${long(48)}\nTitle: Second half\n${long(48)}`,
   `C3D1 Gasket\nRequester Name: Web Tester\nTitle: WDL12 Pump Gallery 2 and 3 PSD\nDN400 PN10 = 10\nDN200 PN10 = 30\nDN200 PN10 = 20\nDN100 PN16 5mm = 6\nTitle: WDL21 Dampers with a rather long location name that should wrap in the title cell\nSets: 3\nDN150 PN10 = 4`,
   `C3D2 Gasket\nRequester Name: G\nTitle: ${'Many '.repeat(4)}\n${Array.from({length: 40}, (_, i) => `DN${100 + i * 50} PN10 = ${i + 1}`).join('\n')}`,
+  `C3D2 SS316
+Requester Name: Spring
+Title: Spring washers
+M12 spring washer = 100
+M12 spring washer = 20
+M12 nut = 100
+M16 spring washer = 30`,
 ];
 
 const text = new TextDecoder();
